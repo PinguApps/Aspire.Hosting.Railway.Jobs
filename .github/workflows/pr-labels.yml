@@ -1,7 +1,8 @@
 name: Auto Labeller
 
 on:
-  pull_request_target:
+  # After resolving conflicts, edit the PR description to refresh labels. Label forks manually.
+  pull_request:
     types:
       - opened
       - edited
@@ -9,16 +10,27 @@ on:
 jobs:
   labelling:
     name: Labelling
-    # Necessary fragments of the pinned action's pattern. Unchecked labels can remove labels.
+    # Accept current and legacy headings. Unchecked boxes can remove managed labels.
     if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.type == 'User' &&
+      github.event.sender.type == 'User' &&
+      github.actor != 'dependabot[bot]' &&
       contains(github.event.pull_request.body, '- [') &&
-      (contains(github.event.pull_request.body, '] `') || contains(github.event.pull_request.body, ']`'))
+      (contains(github.event.pull_request.body, '] `feature`') || contains(github.event.pull_request.body, ']`feature`') ||
+       contains(github.event.pull_request.body, '] `bug`') || contains(github.event.pull_request.body, ']`bug`') ||
+       contains(github.event.pull_request.body, '] `docs`') || contains(github.event.pull_request.body, ']`docs`') ||
+       contains(github.event.pull_request.body, '] `security`') || contains(github.event.pull_request.body, ']`security`') ||
+       contains(github.event.pull_request.body, '] `dependencies`') || contains(github.event.pull_request.body, ']`dependencies`') ||
+       contains(github.event.pull_request.body, '] `meta`') || contains(github.event.pull_request.body, ']`meta`') ||
+       contains(github.event.pull_request.body, '] `patch`') || contains(github.event.pull_request.body, ']`patch`') ||
+       contains(github.event.pull_request.body, '] `minor`') || contains(github.event.pull_request.body, ']`minor`') ||
+       contains(github.event.pull_request.body, '] `major`') || contains(github.event.pull_request.body, ']`major`'))
     runs-on: blacksmith-2vcpu-ubuntu-2404
     permissions:
-      contents: read
       pull-requests: write
     steps:
       - uses: harupy/auto-labeling@937d558e37285af6ca5c5813a826cf6f0d66bf0f # master
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          label-pattern: '- \[(.*?)\] ?`(.+?)`' # matches '- [x] `label`'
+          label-pattern: '- \[([ xX]*)\] ?`(feature|bug|docs|security|dependencies|meta|patch|minor|major)`'
